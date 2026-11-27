@@ -366,3 +366,5 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-friend-note { font-size: 13.5px; color: var(--up-muted); margin: 10px 0 0; }
 .up-subh { font-size: 13.5px !important; margin: 16px 0 8px !important; color: var(--up-muted); }
 .up-step-plan[hidden] { display: none; }
+.up-friend-note.up-friend-warn { background: var(--up-amber-bg, #fcefd9); color: var(--up-amber, #9a5800); padding: 10px 12px; border-radius: 12px; }
+.up-setup-bar .up-btn:disabled { opacity: .45; box-shadow: none; }

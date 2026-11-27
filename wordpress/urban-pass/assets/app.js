@@ -37,7 +37,9 @@
     index: null, days: {}, date: null, tab: "classes", q: "", time: "", acts: store.get("acts", []),
     onlyBoth: true, plan: store.get("plan", ""), district: "", wp: store.get("wp", ["app", "external", "checkin"]),
     showCourts: store.get("showCourts", true), plus1Only: store.get("plus1Only", false),
-    timeMode: store.get("timeMode", "any"), timeVal: store.get("timeVal", "18:00")
+    timeMode: store.get("timeMode", "any"), timeVal: store.get("timeVal", "18:00"),
+    me: store.get("me", "wellpass"),
+    friend: store.get("friend", store.get("plus1Only", false) ? "plus1" : "usc")
   };
 
   function esc(s) {
@@ -225,9 +227,9 @@
 
   function chip(id, label, on, dot) {
     var html = '<button class="up-chip" data-chip="' + esc(id) + '" aria-pressed="' + !!on + '">' + (dot ? '<span class="up-dot"></span>' : "") + esc(label) + '</button>';
-    if (id === "acts") return chip("plan", "USC " + (S.plan || "plan") + " ▾", !!S.plan, !!S.plan) +
+    if (id === "acts") return (S.uscInvolved ? chip("plan", "USC " + (S.plan || "plan") + " ▾", !!S.plan, !!S.plan) : "") +
       (hasCourtData() ? chip("courts", S.showCourts ? "Courts" : "Courts hidden", S.showCourts) : "") +
-      (hasPlus1Data() ? chip("plus1", S.plus1Only ? "Friend: Wellpass Plus1" : "Friend: Urban Sports", S.plus1Only) : "") + html;
+      html;
     return html;
   }
 
@@ -796,7 +798,7 @@
       });
     }
     var plus1PlaceCount = 0;
-    (S.plus1Only || accessMode() ? (S.index.plus1_places || []) : []).filter(function (p) { return placeMatches(p, false); }).forEach(function (p) {
+    (accessMode() ? (S.index.plus1_places || []) : []).filter(function (p) { return placeMatches(p, false); }).forEach(function (p) {
       if (p.lat == null) return;
       var m = L.marker([p.lat, p.lng], { icon: pinIcon(0, p.name, true, { plus1: true, external: !!p.external_booking }), title: p.name });
       m.on("click", function () { openPlusPlace(p); });
@@ -947,7 +949,28 @@
   /* ---------- friend has Wellpass Plus1 ----------
      Plus1 is its own Wellpass membership that works at Plus1 partners. With a normal Wellpass and a
      Plus1 friend, you can go together to any Plus1 studio and book the Wellpass app classes there. */
-  function plus1Mode() { return !!(S.plus1Only && S.index && S.index.wp_plus1); }
+  /* Two people, each with one pass. The pair decides what "together" means:
+     Wellpass + USC        -> classes on both schedules (main mode)
+     Plus1 + USC           -> same, limited to studios that also accept Plus1
+     Wellpass/Plus1 + Plus1 -> Plus1 studios and the Wellpass app classes there
+     same pass twice       -> nothing to compare; that pass's own app shows it all */
+  var PASSES = [["wellpass", "Wellpass"], ["plus1", "Wellpass Plus1"], ["usc", "Urban Sports Club"]];
+  function passName(p) { return (PASSES.filter(function (x) { return x[0] === p; })[0] || ["", p])[1]; }
+  function combo(me, friend) {
+    var has = function (p) { return me === p || friend === p; };
+    if (me === friend && me !== "plus1") {
+      return { ok: false, note: "You both have " + passName(me) + ", so its own app already shows everything you can book together." };
+    }
+    if (has("usc") && has("plus1")) return { ok: true, usc: true, plus1: true, note: "Classes on both Urban Sports Club and Wellpass, at studios that also accept Plus1." };
+    if (has("usc")) return { ok: true, usc: true, plus1: false, note: "Classes and places on both Urban Sports Club and Wellpass." };
+    return { ok: true, usc: false, plus1: true, note: "Wellpass Plus1 studios and the Wellpass app classes there (Plus1 works at about 90% of Wellpass partners)." };
+  }
+  function applyCombo() {
+    var c = combo(S.me, S.friend);
+    S.plus1Only = !!(c.ok && c.plus1);
+    S.uscInvolved = !!c.usc;
+  }
+  function plus1Mode() { return !!(S.plus1Only && !S.uscInvolved && S.index && S.index.wp_plus1); }
   function wpPlace(k) { return (S.index.wp_plus1 || {})[k]; }
   function wpPlaceMatches(p) {
     if (S.acts.length && !hasAct(p.act)) return false;
@@ -993,7 +1016,7 @@
       '<h2>' + esc(p.n) + '</h2><div class="up-sub">' + esc(p.street) + '</div>' +
       '<div class="up-badges up-place-badges">' + wpBadges(p) + '</div>' +
       '<div class="up-nearlist">' + nearHtml(st, true) + '</div>' +
-      '<div class="up-box"><h3>Together with Plus1</h3><p>You check in with your Wellpass, your friend with their Plus1 membership. ' +
+      '<div class="up-box"><h3>Together with Plus1</h3><p>This place accepts Wellpass and Wellpass Plus1, so both of you check in with the Wellpass app. ' +
         (p.app ? "Both of you book the classes in the Wellpass app." : p.ext ? "Booking runs through the venue’s own site or app." : "No booking needed: just check in with the Wellpass app.") + '</p>' +
         (p.d ? '<p><b>Note:</b> ' + esc(p.d) + '</p>' : "") + '</div>' +
       '<div class="up-box"><h3>' + esc(dayLabel(S.date, true)) + '</h3>' + rows + '</div>' +
@@ -1136,8 +1159,8 @@
     var d = S.index.days.map(function (x) { return x.date; }).indexOf(S.date);
     parts.push(d === 0 ? "Today" : d === 1 ? "Tomorrow" : dayLabel(S.date) + " " + S.date.slice(8, 10).replace(/^0/, ""));
     if (timeRuleText()) parts.push(timeRuleText());
-    if (S.plus1Only) parts.push("friend: Wellpass Plus1");
-    else if (S.plan) parts.push("USC " + S.plan);
+    var short = function (p) { return p === "usc" ? "USC" + (S.plan ? " " + S.plan : "") : passName(p); };
+    parts.push(short(S.me) + " + " + short(S.friend));
     return parts.join(" · ");
   }
 
@@ -1145,7 +1168,7 @@
     var noResults = opts && opts.noResults; // also called as a click handler, so opts may be an event
     var opts = activityOptions();
     var draft = {
-      acts: S.acts.slice(), plan: S.plan, plus1: S.plus1Only, date: S.date || S.index.days[0].date,
+      acts: S.acts.slice(), plan: S.plan, me: S.me, friend: S.friend, date: S.date || S.index.days[0].date,
       timeMode: S.timeMode || "any", timeVal: S.timeVal || "18:00"
     };
     document.body.classList.remove("up-noscroll");
@@ -1158,11 +1181,12 @@
         '<div class="up-step"><h2><b>1</b> Activities <small>pick one or more</small></h2>' +
           '<input class="up-actsearch" type="search" placeholder="Search: yoga, padel, swimming…">' +
           '<div class="up-seg up-setup-acts"></div><p class="up-hint" hidden></p></div>' +
-        '<div class="up-step"><h2><b>2</b> Your friend has</h2><div class="up-seg up-setup-friend"></div>' +
-          '<p class="up-friend-note"></p>' +
-          '<div class="up-step-plan"><h2 class="up-subh">Their Urban Sports Club plan</h2><div class="up-seg up-setup-plan"></div></div></div>' +
-        '<div class="up-step"><h2><b>3</b> Day</h2><div class="up-seg up-setup-days"></div></div>' +
-        '<div class="up-step"><h2><b>4</b> Time <small>optional</small></h2><div class="up-seg up-setup-timemode"></div>' +
+        '<div class="up-step"><h2><b>2</b> You have</h2><div class="up-seg up-setup-me"></div></div>' +
+        '<div class="up-step"><h2><b>3</b> Your friend has</h2><div class="up-seg up-setup-friend"></div>' +
+          '<div class="up-step-plan"><h2 class="up-subh"></h2><div class="up-seg up-setup-plan"></div></div>' +
+          '<p class="up-friend-note"></p></div>' +
+        '<div class="up-step"><h2><b>4</b> Day</h2><div class="up-seg up-setup-days"></div></div>' +
+        '<div class="up-step"><h2><b>5</b> Time <small>optional</small></h2><div class="up-seg up-setup-timemode"></div>' +
           '<div class="up-timepick" hidden><input type="time" step="300" lang="de-DE" aria-label="Time" value="' + esc(draft.timeVal) + '"></div></div>' +
         '<div class="up-setup-bar"><button class="up-btn" data-show>Go</button></div>' +
       '</section>';
@@ -1193,19 +1217,26 @@
         return '<button class="up-chip" data-p="' + x[0] + '" aria-pressed="' + (draft.plan === x[0]) + '">' + x[1] + '</button>';
       }).join("");
       el.querySelectorAll("[data-p]").forEach(function (b) { b.addEventListener("click", function () { draft.plan = b.dataset.p; drawPlan(); }); });
-      $(".up-step-plan").hidden = draft.plus1;
+      // the plan question belongs to whoever has Urban Sports Club
+      var uscWho = draft.me === "usc" ? "Your" : draft.friend === "usc" ? "Your friend’s" : "";
+      $(".up-step-plan").hidden = !uscWho || (draft.me === "usc" && draft.friend === "usc");
+      $(".up-step-plan .up-subh").textContent = uscWho + " Urban Sports Club plan";
     }
-    function drawFriend() {
-      var el = $(".up-setup-friend");
-      el.innerHTML = [["usc", "Urban Sports Club"], ["plus1", "Wellpass Plus1"]].map(function (x) {
-        return '<button class="up-chip" data-f="' + x[0] + '" aria-pressed="' + (draft.plus1 === (x[0] === "plus1")) + '">' + x[1] + '</button>';
-      }).join("");
-      el.querySelectorAll("[data-f]").forEach(function (b) {
-        b.addEventListener("click", function () { draft.plus1 = b.dataset.f === "plus1"; drawFriend(); drawPlan(); });
+    function drawPasses() {
+      [["me", ".up-setup-me"], ["friend", ".up-setup-friend"]].forEach(function (who) {
+        var el = $(who[1]);
+        el.innerHTML = PASSES.map(function (x) {
+          return '<button class="up-chip" data-pass="' + x[0] + '" aria-pressed="' + (draft[who[0]] === x[0]) + '">' + x[1] + '</button>';
+        }).join("");
+        el.querySelectorAll("[data-pass]").forEach(function (b) {
+          b.addEventListener("click", function () { draft[who[0]] = b.dataset.pass; drawPasses(); drawPlan(); });
+        });
       });
-      $(".up-friend-note").textContent = draft.plus1
-        ? "You have Wellpass, your friend has Wellpass Plus1: you'll see Plus1 studios and the Wellpass classes there."
-        : "You have Wellpass, your friend has Urban Sports Club: you'll see what's on both.";
+      var c = combo(draft.me, draft.friend);
+      var note = $(".up-friend-note");
+      note.textContent = c.note;
+      note.classList.toggle("up-friend-warn", !c.ok);
+      $("[data-show]").disabled = !c.ok;
     }
     function drawDays() {
       var el = $(".up-setup-days");
@@ -1223,13 +1254,16 @@
       el.querySelectorAll("[data-tm]").forEach(function (b) { b.addEventListener("click", function () { draft.timeMode = b.dataset.tm; drawTime(); }); });
       $(".up-timepick").hidden = draft.timeMode === "any";
     }
-    drawActs(""); drawFriend(); drawPlan(); drawDays(); drawTime();
+    drawActs(""); drawPasses(); drawPlan(); drawDays(); drawTime();
     $(".up-setup .up-actsearch").addEventListener("input", function (e) { drawActs(e.target.value); });
     $(".up-timepick input").addEventListener("change", function (e) { if (e.target.value) draft.timeVal = e.target.value.slice(0, 5); });
     $("[data-show]").addEventListener("click", function () {
       S.acts = draft.acts.slice(); store.set("acts", S.acts);
-      S.plan = draft.plus1 ? "" : draft.plan; store.set("plan", S.plan);
-      S.plus1Only = draft.plus1; store.set("plus1Only", S.plus1Only);
+      var c = combo(draft.me, draft.friend);
+      if (!c.ok) return;
+      S.me = draft.me; S.friend = draft.friend; store.set("me", S.me); store.set("friend", S.friend);
+      S.plan = c.usc ? draft.plan : ""; store.set("plan", S.plan);
+      applyCombo();
       S.timeMode = draft.timeMode; S.timeVal = draft.timeVal; store.set("timeMode", S.timeMode); store.set("timeVal", S.timeVal);
       store.set("date", draft.date);
       if (accessMode()) { S.showCourts = true; store.set("showCourts", true); }
@@ -1244,6 +1278,8 @@
   fetchJSON("index.json").then(function (idx) {
     S.index = idx;
     S.acts = S.acts.map(normAct);
+    if (!combo(S.me, S.friend).ok) { S.me = "wellpass"; S.friend = "usc"; }
+    applyCombo();
     var iso = localISO(new Date());
     idx.days = idx.days.filter(function (d) { return d.date >= iso; }).concat([]);
     if (!idx.days.length) idx.days = [{ date: iso }];
