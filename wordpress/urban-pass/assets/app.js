@@ -1166,26 +1166,42 @@
     var rU = 80, unit = Math.PI * rU * rU / v.usc;               // area per studio
     var rW = Math.sqrt(v.wp * unit / Math.PI);
     var d = distanceFor(rU, rW, v.both * unit);
-    var pad = 6, W = rU + d + rW + 2 * pad, H = 2 * rU + 2 * pad, cy = rU + pad;
+    var pad = 6, labelH = 22, W = rU + d + rW + 2 * pad, H = 2 * rU + 2 * pad + labelH, cy = rU + pad + labelH;
     var xU = pad + rU, xW = xU + d;
-    var lensMid = (xW - rW + xU + rU) / 2;                      // middle of the overlap, for its label
+    // the overlap (lens): its middle and half-height, for the sparkles
+    var lensMid = (xW - rW + xU + rU) / 2;
+    var a = (d * d - rW * rW + rU * rU) / (2 * d), hh = Math.sqrt(Math.max(0, rU * rU - a * a));
+    function star(x, y, s, delay) {   // four-pointed sparkle
+      return '<path class="b-spark" style="animation-delay:' + delay + 'ms" d="M' + x.toFixed(1) + ' ' + (y - s).toFixed(1) +
+        ' Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + s).toFixed(1) + ' ' + y.toFixed(1) +
+        ' Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y + s).toFixed(1) +
+        ' Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x - s).toFixed(1) + ' ' + y.toFixed(1) +
+        ' Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y - s).toFixed(1) + 'Z"/>';
+    }
     return '<figure class="up-venn" aria-label="Berlin studios: ' + fmt(v.usc) + ' on Urban Sports M, ' + fmt(v.wp) +
         ' on Wellpass, ' + fmt(v.both) + ' on both">' +
       '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" role="img" data-bubbles="' +
         [xU, xW, cy, rU, rW].map(function (n) { return n.toFixed(2); }).join(",") + '">' +
-        '<defs><clipPath id="up-clip-usc"><circle class="b-clip" cx="' + xU.toFixed(1) + '" cy="' + cy + '" r="0"/></clipPath></defs>' +
+        '<defs><clipPath id="up-clip-usc"><circle class="b-clip" cx="' + xU.toFixed(1) + '" cy="' + cy + '" r="0"/></clipPath>' +
+          '<radialGradient id="up-both-glow" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="100%" stop-color="#22c55e"/></radialGradient></defs>' +
         '<circle class="b-usc" cx="' + xU.toFixed(1) + '" cy="' + cy + '" r="0"/>' +
         '<circle class="b-wp" cx="' + xW.toFixed(1) + '" cy="' + cy + '" r="0"/>' +
-        '<circle class="b-both" cx="' + xW.toFixed(1) + '" cy="' + cy + '" r="0" clip-path="url(#up-clip-usc)"/>' +
-        '<text class="b-lab" x="' + (xU - rU * 0.35).toFixed(1) + '" y="' + (cy + 4) + '">Urban Sports M</text>' +
-        '<text class="b-lab" x="' + (xW + rW * 0.4).toFixed(1) + '" y="' + (cy + 4) + '">Wellpass</text>' +
-        '<text class="b-lab b-lab-both" x="' + lensMid.toFixed(1) + '" y="' + (cy + 4) + '">both</text>' +
-      '</svg></figure>';
+        '<circle class="b-both" cx="' + xW.toFixed(1) + '" cy="' + cy + '" r="0" clip-path="url(#up-clip-usc)" fill="url(#up-both-glow)"/>' +
+        '<g class="b-sparks">' +
+          star(lensMid, cy - hh * 0.4, 11, 0) +
+          star(lensMid - 7, cy + hh * 0.34, 7, 260) +
+          star(lensMid + 8, cy + hh * 0.02, 6, 520) +
+        '</g>' +
+        // labels above the bubbles (Urban Sports top-left, Wellpass top-right); each appears with its bubble
+        '<text class="b-name b-name-usc" x="' + (xU - rU).toFixed(1) + '" y="' + (labelH - 4) + '">Urban Sports M</text>' +
+        '<text class="b-name b-name-wp" x="' + (xW + rW).toFixed(1) + '" y="' + (labelH - 4) + '">Wellpass</text>' +
+      '</svg>' +
+    '</figure>';
   }
   // Grow both bubbles in about half a second; the overlap appears as they meet.
   function animateBubbles() {
     var svg = $(".up-venn svg");
-    if (!svg) return;
+    if (!svg) { if ($(".up-landing")) $(".up-landing").classList.add("ready"); return; }
     var g = svg.getAttribute("data-bubbles").split(",").map(Number), rU = g[3], rW = g[4];
     var cU = svg.querySelector(".b-usc"), cW = svg.querySelector(".b-wp"), cB = svg.querySelector(".b-both"), clip = svg.querySelector(".b-clip");
     function set(k1, k2) {
@@ -1193,18 +1209,24 @@
       cW.setAttribute("r", (rW * k2).toFixed(2)); cB.setAttribute("r", (rW * k2).toFixed(2));
     }
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { set(1, 1); svg.classList.add("done"); return; }
-    function back(x) { var c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); } // ease-out with a small pop
-    var start = null, dur = 520, lag = 70;
+    var landing = $(".up-landing");
+    function finish() { set(1, 1); svg.classList.add("show-usc", "show-wp", "flash", "done"); if (landing) landing.classList.add("ready"); }
+    if (reduce) { finish(); return; }
+    function back(x) { var c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); } // ease-out with a small pop
+    // ~1.3 s: Urban Sports grows, then Wellpass, then the overlap lights up
+    var start = null, dur = 560, lagW = 520, flashAt = 1180, end = flashAt + 60;
     function step(ts) {
       if (!start) start = ts;
       var t = ts - start;
-      set(back(Math.min(1, t / dur)), back(Math.min(1, Math.max(0, t - lag) / dur)));
-      if (t < dur + lag) requestAnimationFrame(step); else { set(1, 1); svg.classList.add("done"); }
+      set(back(Math.min(1, t / dur)), back(Math.min(1, Math.max(0, t - lagW) / dur)));
+      svg.classList.add("show-usc");                       // name appears as its bubble starts growing
+      if (t >= lagW) svg.classList.add("show-wp");
+      if (t >= flashAt) { svg.classList.add("flash"); if (landing) landing.classList.add("ready"); }
+      if (t < end) requestAnimationFrame(step); else { set(1, 1); setTimeout(function () { svg.classList.add("done"); }, 120); }
     }
     requestAnimationFrame(step);
     // safety net: browsers pause animation frames in background tabs; never leave the bubbles half-grown
-    setTimeout(function () { if (!svg.classList.contains("done")) { set(1, 1); svg.classList.add("done"); } }, dur + lag + 400);
+    setTimeout(function () { if (!svg.classList.contains("done")) finish(); }, end + 600);
   }
 
   function showLanding() {
@@ -1213,12 +1235,14 @@
     root.classList.remove("up-on-map");
     root.innerHTML =
       '<section class="up-landing">' +
-        '<div class="up-landing-top">' + ICON.mark + '</div>' +
+        '<div class="up-landing-top">' + ICON.mark + '<span class="up-eyebrow">Berlin</span></div>' +
         '<h1>Urban Pass</h1>' +
+        '<p class="up-tagline">Don’t let different passes hold you back. <b>Exercise together.</b></p>' +
         vennHtml() +
         (bubbleData() ? '<p class="up-claim">Only <em>' + pct(bubbleData().share) + '</em> of Berlin studios take <b>both</b> passes.</p>'
           : st.venues ? '<p class="up-claim">Only <em>' + pct(st.shared / st.venues) + '</em> of Berlin studios take <b>both</b> passes.</p>' : "") +
         '<button class="up-btn up-go" data-go>Find classes</button>' +
+        '<p class="up-go-hint">Urban Sports · Wellpass · Wellpass Plus1 · no login</p>' +
         '<p class="up-fine">Private project. Not affiliated with Urban Sports or EGYM Wellpass.</p>' +
       '</section>';
     $("[data-go]").addEventListener("click", showSetup);

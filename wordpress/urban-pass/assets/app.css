@@ -395,3 +395,86 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-venn svg.done .b-lab { opacity: 1; }
 .up-landing h1 { margin-bottom: 10px; }
 .up-landing .up-claim { margin-top: 14px; }
+
+/* ===== Design refresh: Space Grotesk (self-hosted, OFL) ===== */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("vendor/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+#urban-pass-app, .up-sheet-wrap, .up-funnel, .up-toast, .up-errorbar {
+  --up-font: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--up-font);
+}
+#urban-pass-app button, #urban-pass-app input, #urban-pass-app select { font-family: var(--up-font); }
+
+/* Landing */
+.up-landing-top { justify-content: flex-start; }
+.up-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #8fa3c7;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 4px 10px; }
+.up-landing h1 { font-size: 52px; font-weight: 700; letter-spacing: -0.045em; line-height: .95; margin: 40px 0 12px; }
+.up-tagline { font-size: 16.5px; line-height: 1.45; color: #b9c4d8; margin: 0 0 6px; max-width: 30ch; }
+.up-tagline b { color: #fff; }
+.up-claim { font-size: 20px; letter-spacing: -0.01em; opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; }
+.up-landing.ready .up-claim { opacity: 1; transform: none; }
+.up-claim em { background: #facc15; color: #0b1324; }
+
+/* Bubbles: electric blue, mint, and a yellow overlap that lights up last */
+.up-venn .b-usc { fill: rgba(59,130,246,.34); stroke: #60a5fa; stroke-width: 1.5; }
+.up-venn .b-wp { fill: rgba(45,212,191,.30); stroke: #2dd4bf; stroke-width: 1.5; }
+.up-venn .b-both { fill: #facc15; opacity: 0; filter: none; }
+.up-venn svg.flash .b-both { animation: up-flash .45s cubic-bezier(.2,.9,.3,1.2) forwards; }
+@keyframes up-flash {
+  0% { opacity: 0; filter: drop-shadow(0 0 0 rgba(250,204,21,0)); }
+  55% { opacity: 1; filter: drop-shadow(0 0 22px rgba(250,204,21,.95)); }
+  100% { opacity: 1; filter: drop-shadow(0 0 10px rgba(250,204,21,.55)); }
+}
+.up-venn .b-lab { font-family: var(--up-font); font-weight: 600; letter-spacing: -0.01em; }
+.up-venn .b-lab-both { fill: #0b1324; font-weight: 700; }
+
+/* Call to action */
+.up-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+  padding: 18px 20px; border-radius: 18px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%); box-shadow: 0 10px 30px rgba(59,130,246,.35);
+  transition: transform .12s, box-shadow .2s; }
+.up-go i { font-style: normal; font-size: 22px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.18);
+  display: grid; place-items: center; flex: none; transition: transform .2s; }
+.up-go:hover i { transform: translateX(3px); }
+.up-go:active { transform: scale(.98); }
+.up-go-hint { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: #7f8ba0; letter-spacing: .02em; }
+
+/* v3: blue + violet bubbles, green shining overlap with sparkles, legend outside */
+.up-venn .b-usc { fill: rgba(59,130,246,.30); stroke: #60a5fa; }
+.up-venn .b-wp { fill: rgba(168,85,247,.28); stroke: #c084fc; }
+.up-venn .b-both { opacity: 0; fill: url(#up-both-glow); }
+.up-venn svg.flash .b-both { animation: up-glow .6s cubic-bezier(.2,.9,.3,1.2) forwards; }
+@keyframes up-glow {
+  0% { opacity: 0; filter: drop-shadow(0 0 0 rgba(34,197,94,0)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 24px rgba(74,222,128,1)); }
+  100% { opacity: 1; filter: drop-shadow(0 0 12px rgba(74,222,128,.6)); }
+}
+.up-venn .b-spark { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.up-venn svg.flash .b-spark { animation: up-twinkle 1.6s ease-in-out .25s 3 both; }
+@keyframes up-twinkle {
+  0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  45% { opacity: 1; transform: scale(1) rotate(45deg); }
+  70% { opacity: .65; transform: scale(.75) rotate(60deg); }
+}
+.up-venn svg.done .b-spark { animation-fill-mode: forwards; }
+.up-legend { display: flex; justify-content: center; gap: 18px; margin-top: 14px; font-size: 13px; color: #b9c4d8; opacity: 0; transition: opacity .3s; }
+.up-landing.ready .up-legend { opacity: 1; }
+.up-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.up-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.up-legend .d-usc { background: #60a5fa; }
+.up-legend .d-wp { background: #c084fc; }
+.up-claim em { background: #22c55e; color: #052e16; }
+.up-venn figcaption.up-legend { text-align: inherit; }
+
+/* v4: names above the bubbles in their colours, appearing with each bubble; plain centred button */
+.up-venn .b-name { font-family: var(--up-font); font-size: 13px; font-weight: 700; letter-spacing: -0.01em; opacity: 0; transition: opacity .3s; }
+.up-venn .b-name-usc { fill: #7cb3ff; text-anchor: start; }
+.up-venn .b-name-wp { fill: #d0a3ff; text-anchor: end; }
+.up-venn svg.show-usc .b-name-usc, .up-venn svg.show-wp .b-name-wp { opacity: 1; }
+.up-go { display: block; text-align: center; justify-content: initial; padding: 16px 20px; border-radius: 14px; font-size: 17px; font-weight: 700;
+  background: var(--up-blue, #2e70ce); box-shadow: 0 8px 24px rgba(46,112,206,.35); }
