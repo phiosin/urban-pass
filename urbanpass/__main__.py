@@ -140,7 +140,11 @@ def main():
         "generated": dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%MZ"), "city": "Berlin", "wellpass_checked": checked,
         "days": days, "stations": STATIONS,
         "totals": {"usc_venues": len(venues), "wp_studios": len(wp),
-                   "shared_studios": len({s["wp_url"] for s in studios.values()})}, "studios": {k: {kk: vv for kk, vv in v.items() if kk != "gym_id"}
+                   "shared_studios": len({s["wp_url"] for s in studios.values()}),
+                   # for the landing-page Venn diagram: venues per Urban Sports plan, and how many also take Wellpass
+                   "usc_plans": {pl: sum(1 for v in venues if pl in v["plans"]) for pl in ("Essential", "Classic", "Premium", "Max")},
+                   "shared_plans": {pl: len({s["wp_url"] for s in studios.values() if pl in s["plans"]})
+                                    for pl in ("Essential", "Classic", "Premium", "Max")}}, "studios": {k: {kk: vv for kk, vv in v.items() if kk != "gym_id"}
                                   for k, v in studios.items()},
         "courts": catalog.build_courts(venues, wp, pairs, usc.locations()),
         "plus1_places": catalog.build_plus1_places(wp, pairs),

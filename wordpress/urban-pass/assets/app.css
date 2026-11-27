@@ -368,3 +368,18 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-step-plan[hidden] { display: none; }
 .up-friend-note.up-friend-warn { background: var(--up-amber-bg, #fcefd9); color: var(--up-amber, #9a5800); padding: 10px 12px; border-radius: 12px; }
 .up-setup-bar .up-btn:disabled { opacity: .45; box-shadow: none; }
+
+/* Landing Venn diagram (Berlin studios per pass) */
+.up-venn { margin: 22px 0 18px; }
+.up-venn svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
+.up-venn circle { stroke-width: 1.5; }
+.up-venn .v-max { fill: rgba(46,112,206,.22); stroke: #5f97e6; }
+.up-venn .v-ess { fill: rgba(46,112,206,.35); stroke: #9cc0f5; stroke-dasharray: 3 3; }
+.up-venn .v-wp { fill: rgba(32,201,181,.22); stroke: #3fd8c4; }
+.up-venn text { fill: #fff; text-anchor: middle; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.up-venn .v-lab { font-size: 10.5px; fill: #c9d2e1; }
+.up-venn .v-num { font-size: 13px; font-weight: 700; }
+.up-venn .v-sm { font-size: 9px; fill: #dce7fb; }
+.up-venn .v-both { font-size: 13px; font-weight: 800; paint-order: stroke; stroke: #00112c; stroke-width: 4px; stroke-linejoin: round; }
+.up-venn figcaption { margin-top: 10px; font-size: 13px; color: #aab4c5; text-align: center; line-height: 1.4; }
+.up-venn figcaption b { color: #fff; }

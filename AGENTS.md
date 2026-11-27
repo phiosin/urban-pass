@@ -51,6 +51,7 @@ Lasting preferences or rules the user states ("always…", "never…") go into *
 - Conventions: standard-library Python, browser-native JavaScript/CSS, and a small PHP WordPress wrapper; generated app data is compact JSON. There is no package manifest or frontend build tooling.
 
 ### User decisions
+- Naming (2026-11-27): in anything users see, write "Urban Sports" — never "USC" and not "Urban Sports Club". (Internal code/data may keep `usc`.) Don't assume which pass the searcher has: the setup asks for both people's passes.
 - Hosted free on GitHub Pages: https://phiosin.github.io/urban-pass/ (2026-10-22). Custom domain `pass.orajati.com` was offered and declined for now.
 - Class data refreshes automatically every 2 days for the next 7 days (user request 2026-11-27), plus on demand via Actions -> “Refresh class data” -> Run workflow. It needs the GitHub secret `WELLPASS_REFRESH_TOKEN`, set by the user; the run fails on purpose if the Wellpass login stopped working.
 - WordPress.com plan is Premium (`orajati.com`): no plugins, GitHub Deployments or custom JS. Do not suggest WordPress plugin deployment unless the plan is upgraded to Business. Keep `wordpress/urban-pass/` as the shared app source for Pages.

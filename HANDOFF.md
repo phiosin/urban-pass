@@ -5,6 +5,7 @@
 - Simple static GitHub Pages app (https://phiosin.github.io/urban-pass/), mobile first. Berlin is the scope; Hamburg/Munich only for statistics.
 
 ## Last step
+- _Claude — 2026-11-27_: landing Venn diagram (Urban Sports Max / Essential / Wellpass, area-proportional, `vennHtml()`), fed by new `totals.usc_plans` / `totals.shared_plans` from each data build. All visible "USC"/"Urban Sports Club" text renamed to "Urban Sports" (`platformName()` for the "USC" platform code).
 - _Claude — 2026-11-27_: setup asks for two personas, "You have" and "Your friend has" (Wellpass / Wellpass Plus1 / Urban Sports Club; USC plan for whoever has USC). `combo(me, friend)` + `applyCombo()` map the pair to a mode: Wellpass+USC = both schedules; Plus1+USC = same, Plus1 studios only; Wellpass/Plus1+Plus1 = `plus1Mode()`; same pass twice = disabled with a note. Stored as `urbanpass.me` / `urbanpass.friend`.
 - _Claude — 2026-11-27_: "Your friend has: Urban Sports Club / Wellpass Plus1" in the setup. Plus1 mode (`plus1Mode()`, `renderMapPlus1`, `renderClassesPlus1`, `renderStudiosPlus1`, `openWp`) shows all Wellpass Plus1 studios (`index.wp_plus1`, 744) and Wellpass app classes there (`day.wp`). The data build fetches Wellpass sessions for all Plus1 in-app studios too. Fixed wrong copy: Plus1 is a separate membership, not "bring a guest".
 - _Claude — 2026-11-27_: refresh workflow now scheduled every 2 days (7 days ahead) with a guard that fails if the Wellpass check was skipped.
