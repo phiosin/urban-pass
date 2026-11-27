@@ -1242,8 +1242,7 @@
         (bubbleData() ? '<p class="up-claim">Only <em>' + pct(bubbleData().share) + '</em> of Berlin studios take <b>both</b> passes.</p>'
           : st.venues ? '<p class="up-claim">Only <em>' + pct(st.shared / st.venues) + '</em> of Berlin studios take <b>both</b> passes.</p>' : "") +
         '<button class="up-btn up-go" data-go>Find classes</button>' +
-        '<p class="up-go-hint">Urban Sports · Wellpass · Wellpass Plus1 · no login</p>' +
-        '<p class="up-fine">Private project. Not affiliated with Urban Sports or EGYM Wellpass.</p>' +
+        '<p class="up-fine">Not affiliated with Urban Sports or EGYM Wellpass.</p>' +
       '</section>';
     $("[data-go]").addEventListener("click", showSetup);
     animateBubbles();
