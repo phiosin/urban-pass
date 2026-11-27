@@ -913,26 +913,26 @@
     var gone = Math.max(0, 1 - found / supply);
     var wrap = document.createElement("div");
     wrap.className = "up-funnel";
+    // Short on purpose: it's only on screen for a few seconds.
+    var result = found ? [res.classes ? fmt(res.classes) + (res.classes === 1 ? " class" : " classes") : "",
+                          res.places ? fmt(res.places) + (res.places === 1 ? " place" : " places") : ""].filter(Boolean).join(" · ")
+                       : "Nothing fits. Try fewer filters.";
     wrap.innerHTML = '<div class="up-funnel-card">' +
-      '<p class="up-funnel-day">Berlin · ' + esc(dayLabel(S.date, true)) + '</p>' +
-      '<div class="up-funnel-num"><b data-n>' + fmt(supply) + '</b><span data-l>options in Berlin</span></div>' +
-      '<p class="up-funnel-sub">' + fmt(d.usc_total || 0) + ' classes · ' + fmt(venues) + ' studios and places</p>' +
       '<div class="up-funnel-track"><i></i></div>' +
-      '<p class="up-funnel-out"><b>' + pct(gone) + '</b> filtered out</p>' +
-      '<p class="up-funnel-left">' + (res.classes ? fmt(res.classes) + " classes" : "") + (res.classes && res.places ? " + " : "") +
-        (res.places ? fmt(res.places) + " places" : "") + (found ? " fit your search" : "Nothing fits. Try fewer filters.") + '</p>' +
+      '<p class="up-funnel-out"><b data-p>0%</b> filtered out</p>' +
+      '<p class="up-funnel-left">' + esc(result) + '</p>' +
       '</div>';
     document.body.appendChild(wrap);
-    var numEl = wrap.querySelector("[data-n]"), lab = wrap.querySelector("[data-l]"), bar = wrap.querySelector(".up-funnel-track i");
-    var start = null, dur = 1300, from = supply, to = found;
+    var pctEl = wrap.querySelector("[data-p]"), bar = wrap.querySelector(".up-funnel-track i");
+    var start = null, dur = 1300;
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     function step(ts) {
       if (!start) start = ts;
       var k = reduce ? 1 : Math.min(1, (ts - start) / dur), e = 1 - Math.pow(1 - k, 3);
-      numEl.textContent = fmt(from + (to - from) * e);
+      pctEl.textContent = k < 1 ? Math.round(gone * e * 100) + "%" : pct(gone);
       bar.style.width = (100 * (1 - e * gone)) + "%";
       if (k < 1) requestAnimationFrame(step);
-      else { lab.textContent = found === 1 ? "option for you" : "options for you"; wrap.classList.add("done"); }
+      else wrap.classList.add("done");
     }
     setTimeout(function () { wrap.classList.add("show"); requestAnimationFrame(step); }, 30);
     var closed = false;
@@ -1274,7 +1274,7 @@
     root.classList.remove("up-on-map");
     root.innerHTML =
       '<section class="up-setup">' +
-        '<header class="up-setup-top">' + ICON.mark + '<div><h1>What are you looking for?</h1><p>Everything except the activity is optional.</p></div></header>' +
+        '<header class="up-setup-top">' + ICON.mark + '<div><h1>What are you looking for?</h1></div></header>' +
         (typeof noResults === "string" ? '<div class="up-noresults"><b>Nothing found</b> for ' + esc(noResults) +
           '. Try another day, a wider time or more activities.</div>' : "") +
         '<div class="up-step"><h2><b>1</b> Activities <small>pick one or more</small></h2>' +

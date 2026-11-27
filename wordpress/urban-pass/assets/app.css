@@ -478,3 +478,9 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-venn svg.show-usc .b-name-usc, .up-venn svg.show-wp .b-name-wp { opacity: 1; }
 .up-go { display: block; text-align: center; justify-content: initial; padding: 16px 20px; border-radius: 14px; font-size: 17px; font-weight: 700;
   background: var(--up-blue, #2e70ce); box-shadow: 0 8px 24px rgba(46,112,206,.35); }
+
+/* Short "filtered out" pop-up: bar, percentage, result */
+.up-funnel-card { padding: 24px 22px 22px; }
+.up-funnel-out { margin: 16px 0 4px; font-size: 16px; }
+.up-funnel-out b { font-size: 34px; letter-spacing: -0.02em; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.up-funnel-left { font-size: 16px; }
