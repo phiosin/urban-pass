@@ -227,7 +227,7 @@
     var html = '<button class="up-chip" data-chip="' + esc(id) + '" aria-pressed="' + !!on + '">' + (dot ? '<span class="up-dot"></span>' : "") + esc(label) + '</button>';
     if (id === "acts") return chip("plan", "USC " + (S.plan || "plan") + " ▾", !!S.plan, !!S.plan) +
       (hasCourtData() ? chip("courts", S.showCourts ? "Courts" : "Courts hidden", S.showCourts) : "") +
-      (hasPlus1Data() ? chip("plus1", S.plus1Only ? "+1 only" : "Wellpass +1", S.plus1Only) : "") + html;
+      (hasPlus1Data() ? chip("plus1", S.plus1Only ? "Friend: Wellpass Plus1" : "Friend: Urban Sports", S.plus1Only) : "") + html;
     return html;
   }
 
@@ -253,6 +253,7 @@
   function renderClasses() {
     var day = S.days[S.date];
     if (!day) return;
+    if (plus1Mode()) return renderClassesPlus1(day);
     var list = filtered();
     var chips = chipsHtml(day);
     var studios = {};
@@ -298,7 +299,7 @@
 
   function placeBadges(place) {
     var out = [];
-    if (place.plus1) out.push('<span class="up-badge plus1">Wellpass +1</span>');
+    if (place.plus1) out.push('<span class="up-badge plus1">Plus1 ✓</span>');
     if (place.discount) out.push('<span class="up-badge discount">Discount</span>');
     if (place.external_booking || place.wp_status === "external") out.push('<span class="up-badge external">↗ External booking</span>');
     if (place.court) out.push('<span class="up-badge court">Court</span>');
@@ -336,6 +337,7 @@
 
   function renderStudios() {
     var day = S.days[S.date] || { classes: [] };
+    if (plus1Mode()) return renderStudiosPlus1(day);
     var counts = {};
     filtered().forEach(function (c) { counts[c.st] = (counts[c.st] || 0) + 1; });
     var q = S.q.toLowerCase();
@@ -359,7 +361,7 @@
     var plusPlaces = (S.index.plus1_places || []).filter(function (p) { return placeMatches(p, false); });
     var courts = S.showCourts ? (S.index.courts || []).filter(function (p) { return placeMatches(p, true); }) : [];
     if (plusPlaces.length) {
-      html += '<h2 class="up-section-title">Wellpass +1 places</h2>';
+      html += '<h2 class="up-section-title">Wellpass Plus1 places</h2>';
       plusPlaces.forEach(function (p, i) { html += placeCard(p, i, false); });
     }
     if (courts.length) {
@@ -388,7 +390,7 @@
       '<p>Urban Pass shows Berlin classes you can book with <b>Urban Sports Club</b> and with <b>EGYM Wellpass</b>, so you can train with friends on the other platform.</p>' +
       '<h3>What the badges mean</h3><ul>' +
       '<li><b>Numbered pin</b>: a shared studio; the number is today\'s classes. <b>Court pin</b>: a court or rentable sports venue. Blue labels show platform coverage; blue clusters count map places.</li>' +
-      '<li><b>Wellpass +1</b>: a Wellpass member can bring a guest. <b>Discount</b> shows the short Wellpass offer terms.</li>' +
+      '<li><b>Plus1 ✓</b>: also open to Wellpass Plus1 members (a separate membership a Wellpass member can invite one person to). <b>Discount</b> shows the short Wellpass offer terms.</li>' +
       '<li><b>External booking ↗</b>: book on the linked venue or partner site. Hollow pins mark drop-in and Wellpass-only +1 places. A few USC-only courts lack map coordinates and stay in the list.</li>' +
       '<li><b>✓ Wellpass</b>: the same class (same studio, time and name) is on both schedules.</li>' +
       '<li><b>Check in on site</b> / <b>Book via studio link</b>: the studio takes Wellpass without in-app booking. Check with the studio first.</li>' +
@@ -509,7 +511,7 @@
       '<div class="up-badges up-place-badges">' + coverage + placeBadges(place).join("") + '</div>' +
       infoButton() + accessInfo(place) +
       (place.activities && place.activities.length ? '<p class="up-place-activities">' + esc(place.activities.join(" · ")) + '</p>' : "") +
-      (place.plus1 ? '<div class="up-box"><h3>Wellpass +1</h3><p>The Wellpass member can bring one guest to this place.</p></div>' : "") +
+      (place.plus1 ? '<div class="up-box"><h3>Wellpass Plus1</h3><p>Also open to Wellpass Plus1 members, so a friend with Plus1 can come along on their own membership.</p></div>' : "") +
       (place.discount_text ? '<div class="up-box"><h3>Wellpass discount</h3><p>' + esc(place.discount_text) + '</p></div>' : "") +
       (isCourt ? '<div class="up-box"><h3>Coverage</h3><p>' + esc(platforms.join(" and ")) +
         (platforms.indexOf("USC") >= 0 && place.plans && place.plans.length ? ' · USC plans: ' + esc(place.plans.join(", ")) : "") +
@@ -534,7 +536,7 @@
         (S.plan && !planIncludes(place.plans) ? " (not in the " + S.plan + " plan you picked)" : "") + "." : "Included with Urban Sports Club.");
     return '<div class="up-box up-infobox" hidden><h3>Who covers the entry?</h3>' +
       '<p><b>Wellpass:</b> ' + esc(wp) + '</p><p><b>Urban Sports Club:</b> ' + esc(usc) + '</p>' +
-      (place.plus1 ? '<p><b>Wellpass +1:</b> the Wellpass member can bring the other person as a guest.</p>' : "") +
+      (place.plus1 ? '<p><b>Wellpass Plus1:</b> a friend with a Plus1 membership gets in here too.</p>' : "") +
       (place.court ? '<p>Courts are rented per court, so whatever one pass covers lowers the price for everyone playing. Padel and tennis need at least two players.</p>' : "") +
       '</div>';
   }
@@ -763,6 +765,7 @@
     if (!M.map) initMap();
     M.map.invalidateSize();
     if (!day) return;
+    if (plus1Mode()) return renderMapPlus1();
     var by = {};
     filtered().forEach(function (c) { (by[c.st] = by[c.st] || []).push(c); });
     M.pins.clearLayers();
@@ -829,7 +832,7 @@
     if (nClasses) parts.push(nClasses + " classes at " + nStudios + " studios");
     if (courtCount) parts.push(courtCount + " courts");
     if (nDrop) parts.push(nDrop + " places, no class needed");
-    if (plus1PlaceCount) parts.push(plus1PlaceCount + (S.plus1Only ? " Wellpass +1" : " Wellpass only"));
+    if (plus1PlaceCount) parts.push(plus1PlaceCount + " Wellpass only");
     $(".up-mapcount").textContent = (parts.length ? parts.join(" · ") : "Nothing found, try another day or activity") + " · " + dayLabel(S.date) + " " + S.date.slice(8, 10).replace(/^0/, "");
     if (focusMarker) {
       var k = M.focus;
@@ -941,6 +944,142 @@
     setTimeout(close, found ? (reduce ? 1800 : 3000) : 2200);
   }
 
+  /* ---------- friend has Wellpass Plus1 ----------
+     Plus1 is its own Wellpass membership that works at Plus1 partners. With a normal Wellpass and a
+     Plus1 friend, you can go together to any Plus1 studio and book the Wellpass app classes there. */
+  function plus1Mode() { return !!(S.plus1Only && S.index && S.index.wp_plus1); }
+  function wpPlace(k) { return (S.index.wp_plus1 || {})[k]; }
+  function wpPlaceMatches(p) {
+    if (S.acts.length && !hasAct(p.act)) return false;
+    var q = S.q.toLowerCase();
+    return !q || (p.n + " " + p.street + " " + (p.act || []).join(" ")).toLowerCase().indexOf(q) >= 0;
+  }
+  function wpClasses() {
+    var day = S.days[S.date];
+    if (!day || !day.wp) return [];
+    var now = new Date(), nowHM = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+    var isToday = S.date === localISO(now), q = S.q.toLowerCase();
+    return day.wp.filter(function (c) {
+      var p = wpPlace(c.k);
+      if (!p) return false;
+      if (isToday && c.s < nowHM) return false;
+      if (S.timeMode && S.timeMode !== "any" && S.timeVal) {
+        if (S.timeMode === "after" && c.s < S.timeVal) return false;
+        if (S.timeMode === "before" && c.s >= S.timeVal) return false;
+        if (S.timeMode === "at" && Math.abs(toMin(c.s) - toMin(S.timeVal)) > 30) return false;
+      }
+      if (S.acts.length && !hasAct(p.act) && !S.acts.some(function (a) { return normAct(c.t).indexOf(a) >= 0; })) return false;
+      if (q && (c.t + " " + p.n).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function wpAsStudio(p) { return { name: p.n, wp_name: p.n, wp_url: p.url, lat: p.lat, lng: p.lng, street: p.street, near: p.near }; }
+  function wpBadges(p) {
+    return '<span class="up-badge plus1">Plus1 ✓</span>' +
+      (p.d ? '<span class="up-badge warn">Discount</span>' : "") +
+      (p.app ? '<span class="up-badge ok">Wellpass app</span>' : p.ext ? '<span class="up-badge">↗ Book on venue site</span>' : '<span class="up-badge">Check in</span>');
+  }
+
+  function openWp(k) {
+    var p = wpPlace(k);
+    if (!p) return;
+    var st = wpAsStudio(p);
+    var classes = wpClasses().filter(function (c) { return c.k === k; });
+    var rows = classes.length ? classes.map(function (c) {
+      return '<p style="display:flex;gap:10px"><b style="width:44px;flex:none">' + esc(c.s) + '</b><span>' + esc(c.t) +
+        (c.w != null ? ' <span class="up-badge">' + esc(c.w) + ' left</span>' : "") + '</span></p>';
+    }).join("") : '<p>' + (p.app ? "No Wellpass classes matching your search on this day." : "No class booking here: just check in during opening hours.") + '</p>';
+    var sh = sheet(
+      '<h2>' + esc(p.n) + '</h2><div class="up-sub">' + esc(p.street) + '</div>' +
+      '<div class="up-badges up-place-badges">' + wpBadges(p) + '</div>' +
+      '<div class="up-nearlist">' + nearHtml(st, true) + '</div>' +
+      '<div class="up-box"><h3>Together with Plus1</h3><p>You check in with your Wellpass, your friend with their Plus1 membership. ' +
+        (p.app ? "Both of you book the classes in the Wellpass app." : p.ext ? "Booking runs through the venue’s own site or app." : "No booking needed: just check in with the Wellpass app.") + '</p>' +
+        (p.d ? '<p><b>Note:</b> ' + esc(p.d) + '</p>' : "") + '</div>' +
+      '<div class="up-box"><h3>' + esc(dayLabel(S.date, true)) + '</h3>' + rows + '</div>' +
+      (p.ext && !p.app && p.booking ? '<a class="up-btn external-link" target="_blank" rel="noopener" href="' + url(p.booking) + '">↗ Book on the venue’s site</a>' : "") +
+      (p.terms ? '<details class="up-box"><summary style="cursor:pointer;font-size:13px;color:#5c687c">Wellpass terms</summary><div class="up-terms">' + esc(p.terms) + '</div></details>' : "") +
+      '<div class="up-row">' + wpLink(st, "Open in Wellpass app") +
+      '<a class="up-btn" target="_blank" rel="noopener" href="' + url(mapLink(st)) + '">Directions</a></div>'
+    );
+    bindSheetLinks(sh);
+  }
+
+  function plus1Places(by) {
+    // studios with matching classes, plus check-in places for the chosen activity (or all, for "Anything")
+    return Object.keys(S.index.wp_plus1).filter(function (k) {
+      var p = wpPlace(k);
+      return p.lat != null && (by[k] || wpPlaceMatches(p));
+    });
+  }
+
+  function renderMapPlus1() {
+    var by = {};
+    wpClasses().forEach(function (c) { (by[c.k] = by[c.k] || []).push(c); });
+    var keys = plus1Places(by);
+    M.pins.clearLayers();
+    var markers = keys.map(function (k) {
+      var p = wpPlace(k), n = (by[k] || []).length;
+      var m = L.marker([p.lat, p.lng], { icon: pinIcon(n, p.n, !n, { plus1: true, external: p.ext }), title: p.n, zIndexOffset: n ? 0 : -500 });
+      m.on("click", function () { openWp(k); });
+      return m;
+    });
+    var nClasses = Object.keys(by).reduce(function (a, k) { return a + by[k].length; }, 0);
+    var nPlaces = keys.length - Object.keys(by).length;
+    if (S.funnel) {
+      S.funnel = false;
+      var tried = summaryText();
+      showFunnel({ classes: nClasses, places: nPlaces }, function () {
+        if (!markers.length) showSetup({ noResults: tried });
+        else M.pins.addLayers(markers);
+      });
+    } else {
+      M.pins.addLayers(markers);
+    }
+    var parts = [];
+    if (nClasses) parts.push(nClasses + " Wellpass classes at " + Object.keys(by).length + " studios");
+    if (nPlaces) parts.push(nPlaces + " Plus1 places to check in");
+    $(".up-mapcount").textContent = (parts.length ? parts.join(" · ") : "Nothing found") + " · " + dayLabel(S.date) + " " + S.date.slice(8, 10).replace(/^0/, "");
+  }
+
+  function renderClassesPlus1(day) {
+    var list = wpClasses();
+    var studios = {};
+    list.forEach(function (c) { studios[c.k] = 1; });
+    var html = '<div class="up-chips">' + chipsHtml(day) + '</div>' +
+      '<div class="up-meta">' + list.length + ' Wellpass classes at ' + Object.keys(studios).length + ' Plus1 studios · ' + esc(dayLabel(S.date, true)) + '</div>';
+    if (!list.length) html += '<div class="up-empty"><b>No Wellpass classes match.</b>Plus1 places without classes are on the map and in Studios.</div>';
+    var hour = "";
+    list.forEach(function (c) {
+      var p = wpPlace(c.k), h = c.s.slice(0, 2);
+      if (h !== hour) { hour = h; html += '<div class="up-hour">' + h + ':00</div>'; }
+      html += '<button class="up-card up-studio" data-wp="' + esc(c.k) + '"><div class="up-time"><b>' + esc(c.s) + '</b><span>' + esc(c.e) + '</span></div>' +
+        '<div><div class="up-title">' + esc(c.t) + '</div><div class="up-sub">' + esc(p.n) + '</div>' +
+        (p.near && p.near.length ? '<div class="up-nearrow">' + nearHtml(wpAsStudio(p)) + '</div>' : "") +
+        '<div class="up-badges">' + wpBadges(p) + (c.w != null ? '<span class="up-badge">' + esc(c.w) + ' left</span>' : "") + '</div></div></button>';
+    });
+    $(".up-main").innerHTML = html;
+    bindChips();
+    root.querySelectorAll("[data-wp]").forEach(function (el) { el.addEventListener("click", function () { openWp(el.dataset.wp); }); });
+  }
+
+  function renderStudiosPlus1(day) {
+    var by = {};
+    wpClasses().forEach(function (c) { by[c.k] = (by[c.k] || 0) + 1; });
+    var keys = plus1Places(by).sort(function (a, b) { return (by[b] || 0) - (by[a] || 0) || wpPlace(a).n.localeCompare(wpPlace(b).n, "de"); });
+    var html = '<div class="up-chips">' + chipsHtml(day) + '</div>' +
+      '<div class="up-meta">' + keys.length + ' Plus1 places · classes on ' + esc(dayLabel(S.date, true)) + '</div>';
+    keys.forEach(function (k) {
+      var p = wpPlace(k);
+      html += '<button class="up-card up-studio" data-wp="' + esc(k) + '"><div><div class="up-title">' + esc(p.n) + '</div>' +
+        '<div class="up-sub">' + esc(p.street) + '</div><div class="up-badges">' + wpBadges(p) + '</div></div>' +
+        '<div class="up-count">' + (by[k] ? by[k] + " classes" : "Check in") + '</div></button>';
+    });
+    $(".up-main").innerHTML = html;
+    bindChips();
+    root.querySelectorAll("[data-wp]").forEach(function (el) { el.addEventListener("click", function () { openWp(el.dataset.wp); }); });
+  }
+
   /* ---------- landing + setup ---------- */
   function allPlaces() {
     var out = [];
@@ -997,7 +1136,7 @@
     var d = S.index.days.map(function (x) { return x.date; }).indexOf(S.date);
     parts.push(d === 0 ? "Today" : d === 1 ? "Tomorrow" : dayLabel(S.date) + " " + S.date.slice(8, 10).replace(/^0/, ""));
     if (timeRuleText()) parts.push(timeRuleText());
-    if (S.plus1Only) parts.push("Wellpass +1 only");
+    if (S.plus1Only) parts.push("friend: Wellpass Plus1");
     else if (S.plan) parts.push("USC " + S.plan);
     return parts.join(" · ");
   }
@@ -1015,13 +1154,13 @@
       '<section class="up-setup">' +
         '<header class="up-setup-top">' + ICON.mark + '<div><h1>What are you looking for?</h1><p>Everything except the activity is optional.</p></div></header>' +
         (typeof noResults === "string" ? '<div class="up-noresults"><b>Nothing found</b> for ' + esc(noResults) +
-          '. Try another day, a wider time' + (S.plus1Only ? ', more activities or turn off “+1 only”.' : ' or more activities.') + '</div>' : "") +
+          '. Try another day, a wider time or more activities.</div>' : "") +
         '<div class="up-step"><h2><b>1</b> Activities <small>pick one or more</small></h2>' +
           '<input class="up-actsearch" type="search" placeholder="Search: yoga, padel, swimming…">' +
           '<div class="up-seg up-setup-acts"></div><p class="up-hint" hidden></p></div>' +
-        '<div class="up-step up-step-plan"><h2><b>2</b> Your friend\'s Urban Sports Club plan</h2><div class="up-seg up-setup-plan"></div></div>' +
-        '<div class="up-step"><label class="up-switch"><input type="checkbox" data-plus1' + (draft.plus1 ? " checked" : "") + '><span></span>' +
-          '<div><b>Only Wellpass +1 places</b><small>The Wellpass member brings the other person as a guest. No Urban Sports Club needed.</small></div></label></div>' +
+        '<div class="up-step"><h2><b>2</b> Your friend has</h2><div class="up-seg up-setup-friend"></div>' +
+          '<p class="up-friend-note"></p>' +
+          '<div class="up-step-plan"><h2 class="up-subh">Their Urban Sports Club plan</h2><div class="up-seg up-setup-plan"></div></div></div>' +
         '<div class="up-step"><h2><b>3</b> Day</h2><div class="up-seg up-setup-days"></div></div>' +
         '<div class="up-step"><h2><b>4</b> Time <small>optional</small></h2><div class="up-seg up-setup-timemode"></div>' +
           '<div class="up-timepick" hidden><input type="time" step="300" lang="de-DE" aria-label="Time" value="' + esc(draft.timeVal) + '"></div></div>' +
@@ -1054,7 +1193,19 @@
         return '<button class="up-chip" data-p="' + x[0] + '" aria-pressed="' + (draft.plan === x[0]) + '">' + x[1] + '</button>';
       }).join("");
       el.querySelectorAll("[data-p]").forEach(function (b) { b.addEventListener("click", function () { draft.plan = b.dataset.p; drawPlan(); }); });
-      $(".up-step-plan").classList.toggle("up-muted", draft.plus1);
+      $(".up-step-plan").hidden = draft.plus1;
+    }
+    function drawFriend() {
+      var el = $(".up-setup-friend");
+      el.innerHTML = [["usc", "Urban Sports Club"], ["plus1", "Wellpass Plus1"]].map(function (x) {
+        return '<button class="up-chip" data-f="' + x[0] + '" aria-pressed="' + (draft.plus1 === (x[0] === "plus1")) + '">' + x[1] + '</button>';
+      }).join("");
+      el.querySelectorAll("[data-f]").forEach(function (b) {
+        b.addEventListener("click", function () { draft.plus1 = b.dataset.f === "plus1"; drawFriend(); drawPlan(); });
+      });
+      $(".up-friend-note").textContent = draft.plus1
+        ? "You have Wellpass, your friend has Wellpass Plus1: you'll see Plus1 studios and the Wellpass classes there."
+        : "You have Wellpass, your friend has Urban Sports Club: you'll see what's on both.";
     }
     function drawDays() {
       var el = $(".up-setup-days");
@@ -1072,9 +1223,8 @@
       el.querySelectorAll("[data-tm]").forEach(function (b) { b.addEventListener("click", function () { draft.timeMode = b.dataset.tm; drawTime(); }); });
       $(".up-timepick").hidden = draft.timeMode === "any";
     }
-    drawActs(""); drawPlan(); drawDays(); drawTime();
+    drawActs(""); drawFriend(); drawPlan(); drawDays(); drawTime();
     $(".up-setup .up-actsearch").addEventListener("input", function (e) { drawActs(e.target.value); });
-    $("[data-plus1]").addEventListener("change", function (e) { draft.plus1 = e.target.checked; drawPlan(); });
     $(".up-timepick input").addEventListener("change", function (e) { if (e.target.value) draft.timeVal = e.target.value.slice(0, 5); });
     $("[data-show]").addEventListener("click", function () {
       S.acts = draft.acts.slice(); store.set("acts", S.acts);

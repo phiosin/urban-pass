@@ -38,6 +38,18 @@ def studio_record(p):
     }
 
 
+def plus1_record(w):
+    """Compact Wellpass Plus1 studio for the "friend has Wellpass Plus1" mode."""
+    booking = w.get("external_booking") or ""
+    return {
+        "n": w.get("name") or w["slug"], "street": w.get("street", ""), "lat": w.get("lat"), "lng": w.get("lng"),
+        "url": w.get("url", ""), "booking": booking or w.get("website", ""), "ext": bool(booking),
+        "app": bool(w.get("in_app_booking")), "act": w.get("activities") or [],
+        "d": catalog.discount_text(w.get("terms", "")), "terms": (w.get("terms") or "")[:400],
+        "near": stations.nearest(w.get("lat"), w.get("lng"), STATIONS),
+    }
+
+
 def compact_class(c):
     w = c["wellpass"]
     wc = w.get("wp_class") or {}
@@ -74,10 +86,17 @@ def main():
     studios = {slug: studio_record(p) for slug, p in best.items()}
     print(f"Shared studios: {len({s['wp_url'] for s in studios.values()})}")
 
+    # Wellpass Plus1: a separate membership that works at Plus1 partners. For "my friend has Plus1"
+    # we need every Plus1 studio and the Wellpass app classes there (both people book in the Wellpass app).
+    plus1 = [w for w in wp if w.get("plus1") and w.get("lat") is not None]
+    plus1_gym_slug = {w["gym_id"]: w["slug"] for w in plus1 if w.get("in_app_booking") and w.get("gym_id")}
+    print(f"Wellpass Plus1 studios: {len(plus1)} ({len(plus1_gym_slug)} with in-app classes)")
+
     sessions, checked = {}, False
     if wellpass_auth.logged_in():
         try:
             gyms = {s["gym_id"] for s in studios.values() if s["wp_status"] == "app" and s["gym_id"]}
+            gyms |= set(plus1_gym_slug)
             sessions = match.wellpass_sessions(gyms, dates[0], len(dates), wellpass_auth.class_sessions)
             checked = True
         except wellpass_auth.AuthError as e:
@@ -96,8 +115,11 @@ def main():
             joint = [c for c in joint if c["wellpass"]["confirmed"] is not False]
         print(f"  {len(joint)} at shared studios, {n} on both schedules")
         used.update(c["venue_slug"] for c in joint)
+        wp_day = sorted(({"k": plus1_gym_slug[g], "t": s["name"], "s": s["start"], "e": s["end"], "w": s["spots"]}
+                         for g in plus1_gym_slug for s in sessions.get(g, {}).get(date, [])),
+                        key=lambda x: (x["s"], x["t"]))
         (out / f"{date}.json").write_text(json.dumps(
-            {"date": date, "classes": [compact_class(c) for c in joint]},
+            {"date": date, "classes": [compact_class(c) for c in joint], "wp": wp_day},
             ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         def slot(t):
             return "morning" if t < "12:00" else "midday" if t < "17:00" else "evening"
@@ -122,6 +144,7 @@ def main():
                                   for k, v in studios.items()},
         "courts": catalog.build_courts(venues, wp, pairs, usc.locations()),
         "plus1_places": catalog.build_plus1_places(wp, pairs),
+        "wp_plus1": {w["slug"]: plus1_record(w) for w in plus1},
     }
     (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {len(dates)} days to {out}")

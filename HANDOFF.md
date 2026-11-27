@@ -1,10 +1,11 @@
 # Handoff
 
 ## Where this is going
-- Help people in Berlin with Urban Sports Club (USC) and Wellpass find classes and places they can book together; also courts/pools/gyms where one pass gets you in, Wellpass +1 places, discounts and external booking links.
+- Help people in Berlin with Urban Sports Club (USC) and Wellpass find classes and places they can book together; also courts/pools/gyms where one pass gets you in, Wellpass Plus1 places (Plus1 = separate membership for one invited person, valid at ~90% of partners), discounts and external booking links.
 - Simple static GitHub Pages app (https://phiosin.github.io/urban-pass/), mobile first. Berlin is the scope; Hamburg/Munich only for statistics.
 
 ## Last step
+- _Claude — 2026-11-27_: "Your friend has: Urban Sports Club / Wellpass Plus1" in the setup. Plus1 mode (`plus1Mode()`, `renderMapPlus1`, `renderClassesPlus1`, `renderStudiosPlus1`, `openWp`) shows all Wellpass Plus1 studios (`index.wp_plus1`, 744) and Wellpass app classes there (`day.wp`). The data build fetches Wellpass sessions for all Plus1 in-app studios too. Fixed wrong copy: Plus1 is a separate membership, not "bring a guest".
 - _Claude — 2026-11-27_: refresh workflow now scheduled every 2 days (7 days ahead) with a guard that fails if the Wellpass check was skipped.
 - _Claude — 2026-10-23_: fixed blank map after "back" + new search (Leaflet stayed bound to the removed .up-map; renderMap now recreates it). Map library bundled in assets/vendor (CDN only as fallback), OSM tile fallback to tile.openstreetmap.de, on-screen error bar (showError). Also: map pins now appear as the "filtered out" pop-up fades (showFunnel(res, done)); a search with no results returns to the setup with a notice (showSetup({noResults})); "+1 only" verified working. Earlier the same day: fixed "Couldn't load this day" on every day. The landing rewrite had deleted `summaryText()`/`timeRuleText()` in `app.js`; `render()` threw and `selectDay()` showed the error as a failed download. Restored the helpers; `selectDay()` now only says "couldn't load" when the download fails (draw errors go to the console). Added `dev/serve.mjs` (Node preview server) because `uv`/Python stopped running in this shell.
 - Before that (2026-10-22/23): landing page (16% claim, Kreuzberg-style `assets/landing-bg.svg`), setup screen (several activities, USC plan, +1 only, day, optional time rule), full-screen map with back button, "filtered out" pop-up, 3-city stats (`urbanpass/stats_cities.py` → `data/stats.json`).
