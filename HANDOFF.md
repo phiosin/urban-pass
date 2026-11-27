@@ -5,12 +5,13 @@
 - Simple static GitHub Pages app (https://phiosin.github.io/urban-pass/), mobile first. Berlin is the scope; Hamburg/Munich only for statistics.
 
 ## Last step
+- _Claude — 2026-11-27_: refresh workflow now scheduled every 2 days (7 days ahead) with a guard that fails if the Wellpass check was skipped.
 - _Claude — 2026-10-23_: fixed blank map after "back" + new search (Leaflet stayed bound to the removed .up-map; renderMap now recreates it). Map library bundled in assets/vendor (CDN only as fallback), OSM tile fallback to tile.openstreetmap.de, on-screen error bar (showError). Also: map pins now appear as the "filtered out" pop-up fades (showFunnel(res, done)); a search with no results returns to the setup with a notice (showSetup({noResults})); "+1 only" verified working. Earlier the same day: fixed "Couldn't load this day" on every day. The landing rewrite had deleted `summaryText()`/`timeRuleText()` in `app.js`; `render()` threw and `selectDay()` showed the error as a failed download. Restored the helpers; `selectDay()` now only says "couldn't load" when the download fails (draw errors go to the console). Added `dev/serve.mjs` (Node preview server) because `uv`/Python stopped running in this shell.
 - Before that (2026-10-22/23): landing page (16% claim, Kreuzberg-style `assets/landing-bg.svg`), setup screen (several activities, USC plan, +1 only, day, optional time rule), full-screen map with back button, "filtered out" pop-up, 3-city stats (`urbanpass/stats_cities.py` → `data/stats.json`).
 
 ## Current state
 - Flow: landing → setup (`showSetup`) → map; settings cached in localStorage (`urbanpass.*`).
-- Data: `wordpress/urban-pass/data/` has 7 days from 2026-10-22 plus `stats.json`; refresh via `python -m urbanpass --days 7` or the manual Action.
+- Data: `wordpress/urban-pass/data/` (7 days + `stats.json`) is refreshed by the scheduled Action every 2 days; locally `python -m urbanpass --days 7`.
 - Courts: all 58 have coordinates (USC-only ones via `usc.locations()` / studios-map).
 - `urbanpass/http.py` uses a cookie session; `usc.use_city(id)` switches city (USC ignores `city_id` in list URLs).
 
@@ -27,7 +28,7 @@
 
 ## Decisions
 - Hosting: GitHub Pages; WordPress.com Premium can't run the app, so don't suggest plugin deployment unless the plan is upgraded.
-- Data refresh is manual (Actions → "Refresh class data"), needs secret `WELLPASS_REFRESH_TOKEN`.
+- Data refresh: scheduled every 2 days + on demand (Actions → "Refresh class data"); needs secret `WELLPASS_REFRESH_TOKEN`; fails loudly if Wellpass login expired.
 - Landing claim uses all studios on either app as base (16% Berlin); Berlin kept because Hamburg (28%) / Munich (26%) overlap more.
 - Courts/pools/gyms use "access mode": places where at least one pass gets you in, with an ⓘ coverage panel.
 - Plus1 = `membershipTypes` has `PLUS_1` or `qualitrainPlusOneGym`.

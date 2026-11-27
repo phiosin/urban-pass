@@ -1,7 +1,10 @@
 name: Refresh class data
 
-# Run on demand: Actions → "Refresh class data" → Run workflow (also works in the GitHub mobile app).
+# Runs by itself every 2 days (04:30 UTC = 05:30/06:30 Berlin) and on demand:
+# Actions → "Refresh class data" → Run workflow (also works in the GitHub mobile app).
 on:
+  schedule:
+    - cron: "30 4 */2 * *"
   workflow_dispatch:
     inputs:
       days:
@@ -38,6 +41,15 @@ jobs:
           WELLPASS_REFRESH_TOKEN: ${{ secrets.WELLPASS_REFRESH_TOKEN }}
           PYTHONUTF8: "1"
         run: uv run --no-project --python 3.12 python -m urbanpass --days "${{ inputs.days || 7 }}"
+
+      # If the Wellpass login stopped working, fail (GitHub emails the repo owner) instead of
+      # publishing data without the "on both schedules" check.
+      - name: Check the Wellpass schedule was used
+        run: |
+          grep -q '"wellpass_checked":true' wordpress/urban-pass/data/index.json || {
+            echo "::error::Wellpass login failed. Run 'python -m urbanpass.login' locally and update the WELLPASS_REFRESH_TOKEN secret."
+            exit 1
+          }
 
       - name: Commit if changed
         run: |
