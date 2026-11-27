@@ -1152,36 +1152,59 @@
     }
     return (lo + hi) / 2;
   }
-  function vennHtml() {
+  /* Two bubbles: Berlin studios on Urban Sports M (the "Classic" plan in Urban Sports' data) and on Wellpass.
+     Areas match the studio counts, the highlighted overlap matches the studios that take both. */
+  function bubbleData() {
     var t = (S.index && S.index.totals) || {};
-    var P = t.usc_plans, B = t.shared_plans;
-    if (!P || !B || !P.Max || !P.Essential || !t.wp_studios) return "";
-    var R = 78, unit = Math.PI * R * R / P.Max;                 // area per studio
-    var rE = Math.sqrt(P.Essential * unit / Math.PI), rW = Math.sqrt(t.wp_studios * unit / Math.PI);
-    var dMW = distanceFor(R, rW, Math.min(B.Max, t.wp_studios) * unit);
-    var dEW = distanceFor(rE, rW, Math.min(B.Essential, P.Essential, t.wp_studios) * unit);
-    var xM = 0, xW = dMW, xE = Math.max(xW - dEW, xM - R + rE); // Essential sits inside Max, towards Wellpass
-    xE = Math.min(xE, xM + R - rE);
-    var left = xM - R, right = Math.max(xW + rW, xM + R), W = right - left + 8, H = 2 * R + 8, ox = -left + 4, cy = R + 4;
-    // upper point where the Max and Wellpass outlines cross: the overlap label sits just above it
-    var a = (dMW * dMW - rW * rW + R * R) / (2 * dMW), hh = Math.sqrt(Math.max(0, R * R - a * a));
-    var lensX = ox + xM + a, lensY = cy - hh - 7;
-    return '<figure class="up-venn" aria-label="Berlin studios: ' + fmt(P.Max) + ' on Urban Sports Max, ' + fmt(P.Essential) +
-        ' on Essential, ' + fmt(t.wp_studios) + ' on Wellpass, ' + fmt(B.Max) + ' on both">' +
-      '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" role="img">' +
-        '<circle cx="' + (ox + xM).toFixed(1) + '" cy="' + cy + '" r="' + R + '" class="v-max"/>' +
-        '<circle cx="' + (ox + xE).toFixed(1) + '" cy="' + cy + '" r="' + rE.toFixed(1) + '" class="v-ess"/>' +
-        '<circle cx="' + (ox + xW).toFixed(1) + '" cy="' + cy + '" r="' + rW.toFixed(1) + '" class="v-wp"/>' +
-        '<text x="' + (ox + xM - R * 0.45).toFixed(1) + '" y="' + (cy - 6) + '" class="v-lab">Urban Sports</text>' +
-        '<text x="' + (ox + xM - R * 0.45).toFixed(1) + '" y="' + (cy + 9) + '" class="v-num">Max ' + fmt(P.Max) + '</text>' +
-        '<text x="' + (ox + xE - rE * 0.35).toFixed(1) + '" y="' + (cy + R * 0.55).toFixed(1) + '" class="v-sm">Essential ' + fmt(P.Essential) + '</text>' +
-        '<text x="' + (ox + xW + rW * 0.35).toFixed(1) + '" y="' + (cy - 6) + '" class="v-lab">Wellpass</text>' +
-        '<text x="' + (ox + xW + rW * 0.35).toFixed(1) + '" y="' + (cy + 9) + '" class="v-num">' + fmt(t.wp_studios) + '</text>' +
-        '<text x="' + lensX.toFixed(1) + '" y="' + lensY.toFixed(1) + '" class="v-both">' + fmt(B.Max) + ' on both</text>' +
-      '</svg>' +
-      '<figcaption>Berlin studios. <b>' + fmt(B.Max) + '</b> take Wellpass and Urban Sports Max, only <b>' + fmt(B.Essential) +
-        '</b> Wellpass and Urban Sports Essential.</figcaption>' +
-    '</figure>';
+    var u = t.usc_plans && t.usc_plans.Classic, w = t.wp_studios, b = t.shared_plans && t.shared_plans.Classic;
+    if (!u || !w || b == null) return null;
+    return { usc: u, wp: w, both: Math.min(b, u, w), share: b / (u + w - b) };
+  }
+  function vennHtml() {
+    var v = bubbleData();
+    if (!v) return "";
+    var rU = 80, unit = Math.PI * rU * rU / v.usc;               // area per studio
+    var rW = Math.sqrt(v.wp * unit / Math.PI);
+    var d = distanceFor(rU, rW, v.both * unit);
+    var pad = 6, W = rU + d + rW + 2 * pad, H = 2 * rU + 2 * pad, cy = rU + pad;
+    var xU = pad + rU, xW = xU + d;
+    var lensMid = (xW - rW + xU + rU) / 2;                      // middle of the overlap, for its label
+    return '<figure class="up-venn" aria-label="Berlin studios: ' + fmt(v.usc) + ' on Urban Sports M, ' + fmt(v.wp) +
+        ' on Wellpass, ' + fmt(v.both) + ' on both">' +
+      '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" role="img" data-bubbles="' +
+        [xU, xW, cy, rU, rW].map(function (n) { return n.toFixed(2); }).join(",") + '">' +
+        '<defs><clipPath id="up-clip-usc"><circle class="b-clip" cx="' + xU.toFixed(1) + '" cy="' + cy + '" r="0"/></clipPath></defs>' +
+        '<circle class="b-usc" cx="' + xU.toFixed(1) + '" cy="' + cy + '" r="0"/>' +
+        '<circle class="b-wp" cx="' + xW.toFixed(1) + '" cy="' + cy + '" r="0"/>' +
+        '<circle class="b-both" cx="' + xW.toFixed(1) + '" cy="' + cy + '" r="0" clip-path="url(#up-clip-usc)"/>' +
+        '<text class="b-lab" x="' + (xU - rU * 0.35).toFixed(1) + '" y="' + (cy + 4) + '">Urban Sports M</text>' +
+        '<text class="b-lab" x="' + (xW + rW * 0.4).toFixed(1) + '" y="' + (cy + 4) + '">Wellpass</text>' +
+        '<text class="b-lab b-lab-both" x="' + lensMid.toFixed(1) + '" y="' + (cy + 4) + '">both</text>' +
+      '</svg></figure>';
+  }
+  // Grow both bubbles in about half a second; the overlap appears as they meet.
+  function animateBubbles() {
+    var svg = $(".up-venn svg");
+    if (!svg) return;
+    var g = svg.getAttribute("data-bubbles").split(",").map(Number), rU = g[3], rW = g[4];
+    var cU = svg.querySelector(".b-usc"), cW = svg.querySelector(".b-wp"), cB = svg.querySelector(".b-both"), clip = svg.querySelector(".b-clip");
+    function set(k1, k2) {
+      cU.setAttribute("r", (rU * k1).toFixed(2)); clip.setAttribute("r", (rU * k1).toFixed(2));
+      cW.setAttribute("r", (rW * k2).toFixed(2)); cB.setAttribute("r", (rW * k2).toFixed(2));
+    }
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { set(1, 1); svg.classList.add("done"); return; }
+    function back(x) { var c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); } // ease-out with a small pop
+    var start = null, dur = 520, lag = 70;
+    function step(ts) {
+      if (!start) start = ts;
+      var t = ts - start;
+      set(back(Math.min(1, t / dur)), back(Math.min(1, Math.max(0, t - lag) / dur)));
+      if (t < dur + lag) requestAnimationFrame(step); else { set(1, 1); svg.classList.add("done"); }
+    }
+    requestAnimationFrame(step);
+    // safety net: browsers pause animation frames in background tabs; never leave the bubbles half-grown
+    setTimeout(function () { if (!svg.classList.contains("done")) { set(1, 1); svg.classList.add("done"); } }, dur + lag + 400);
   }
 
   function showLanding() {
@@ -1192,15 +1215,14 @@
       '<section class="up-landing">' +
         '<div class="up-landing-top">' + ICON.mark + '</div>' +
         '<h1>Urban Pass</h1>' +
-        (st.venues ? '<p class="up-claim">Only <em>' + pct(st.shared / st.venues) + '</em> of Berlin’s sports-pass studios take <b>both</b> passes.</p>' : "") +
-        '<div class="up-facts">' +
-          (st.usc ? '<p><b>' + fmt(st.usc) + '</b> classes in the next ' + st.nDays + ' days · only <b>' + fmt(st.both) + '</b> bookable with both</p>' : "") +
-        '</div>' +
         vennHtml() +
+        (bubbleData() ? '<p class="up-claim">Only <em>' + pct(bubbleData().share) + '</em> of Berlin studios take <b>both</b> passes.</p>'
+          : st.venues ? '<p class="up-claim">Only <em>' + pct(st.shared / st.venues) + '</em> of Berlin studios take <b>both</b> passes.</p>' : "") +
         '<button class="up-btn up-go" data-go>Find classes</button>' +
         '<p class="up-fine">Private project. Not affiliated with Urban Sports or EGYM Wellpass.</p>' +
       '</section>';
     $("[data-go]").addEventListener("click", showSetup);
+    animateBubbles();
   }
 
   function timeRuleText() {

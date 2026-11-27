@@ -383,3 +383,15 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-venn .v-both { font-size: 13px; font-weight: 800; paint-order: stroke; stroke: #00112c; stroke-width: 4px; stroke-linejoin: round; }
 .up-venn figcaption { margin-top: 10px; font-size: 13px; color: #aab4c5; text-align: center; line-height: 1.4; }
 .up-venn figcaption b { color: #fff; }
+
+/* Landing bubbles: Urban Sports M vs Wellpass (areas = studio counts), overlap highlighted */
+.up-venn { margin: 8px 0 6px; }
+.up-venn svg { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; overflow: visible; }
+.up-venn .b-usc { fill: rgba(46,112,206,.42); stroke: #6aa2ee; stroke-width: 1.5; }
+.up-venn .b-wp { fill: rgba(32,201,181,.38); stroke: #3fd8c4; stroke-width: 1.5; }
+.up-venn .b-both { fill: #ffd23f; filter: drop-shadow(0 0 10px rgba(255,210,63,.55)); }
+.up-venn .b-lab { fill: #fff; font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-anchor: middle; opacity: 0; transition: opacity .25s; }
+.up-venn .b-lab-both { fill: #00112c; font-weight: 800; font-size: 11px; }
+.up-venn svg.done .b-lab { opacity: 1; }
+.up-landing h1 { margin-bottom: 10px; }
+.up-landing .up-claim { margin-top: 14px; }
