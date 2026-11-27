@@ -479,8 +479,6 @@ body.up-noscroll { overflow: hidden; overscroll-behavior: none; }
 .up-go { display: block; text-align: center; justify-content: initial; padding: 16px 20px; border-radius: 14px; font-size: 17px; font-weight: 700;
   background: var(--up-blue, #2e70ce); box-shadow: 0 8px 24px rgba(46,112,206,.35); }
 
-/* Short "filtered out" pop-up: bar, percentage, result */
-.up-funnel-card { padding: 24px 22px 22px; }
-.up-funnel-out { margin: 16px 0 4px; font-size: 16px; }
-.up-funnel-out b { font-size: 34px; letter-spacing: -0.02em; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.up-funnel-left { font-size: 16px; }
+/* "Anything" / "Not sure": the catch-all option, set apart from the specific choices */
+.up-chip.up-chip-alt { border-style: dashed; border-color: #9aa6b8; color: var(--up-muted) !important; font-style: italic; }
+.up-chip.up-chip-alt[aria-pressed="true"] { background: var(--up-navy); border-color: var(--up-navy); border-style: solid; color: #fff !important; }

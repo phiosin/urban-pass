@@ -35,7 +35,8 @@
 
   var S = {
     index: null, days: {}, date: null, tab: "classes", q: "", time: "", acts: store.get("acts", []),
-    onlyBoth: true, plan: store.get("plan", ""), district: "", wp: store.get("wp", ["app", "external", "checkin"]),
+    // "planV2": Classic (= Urban Sports M) is the default since 2026-11-27; the old "plan" key defaulted to "Not sure"
+    onlyBoth: true, plan: store.get("planV2", "Classic"), district: "", wp: store.get("wp", ["app", "external", "checkin"]),
     showCourts: store.get("showCourts", true), plus1Only: store.get("plus1Only", false),
     timeMode: store.get("timeMode", "any"), timeVal: store.get("timeVal", "18:00"),
     me: store.get("me", "wellpass"),
@@ -605,7 +606,7 @@
       }).join("") + '</div>');
     sh.el.querySelectorAll("[data-plan]").forEach(function (b) {
       b.addEventListener("click", function () {
-        S.plan = b.dataset.plan; store.set("plan", S.plan); sh.close(); render();
+        S.plan = b.dataset.plan; store.set("planV2", S.plan); sh.close(); render();
       });
     });
   }
@@ -634,7 +635,7 @@
     });
     el.querySelector("[data-reset]").addEventListener("click", function () {
       S.plan = ""; S.district = ""; S.wp = ["app", "external", "checkin"]; S.plus1Only = false; S.showCourts = true;
-      store.set("plan", ""); store.set("wp", S.wp); store.set("plus1Only", false); store.set("showCourts", true); s.close(); render();
+      store.set("planV2", ""); store.set("wp", S.wp); store.set("plus1Only", false); store.set("showCourts", true); s.close(); render();
     });
     el.querySelector("[data-done]").addEventListener("click", function () { s.close(); render(); });
   }
@@ -913,26 +914,26 @@
     var gone = Math.max(0, 1 - found / supply);
     var wrap = document.createElement("div");
     wrap.className = "up-funnel";
-    // Short on purpose: it's only on screen for a few seconds.
-    var result = found ? [res.classes ? fmt(res.classes) + (res.classes === 1 ? " class" : " classes") : "",
-                          res.places ? fmt(res.places) + (res.places === 1 ? " place" : " places") : ""].filter(Boolean).join(" · ")
-                       : "Nothing fits. Try fewer filters.";
     wrap.innerHTML = '<div class="up-funnel-card">' +
+      '<p class="up-funnel-day">Berlin · ' + esc(dayLabel(S.date, true)) + '</p>' +
+      '<div class="up-funnel-num"><b data-n>' + fmt(supply) + '</b><span data-l>options in Berlin</span></div>' +
+      '<p class="up-funnel-sub">' + fmt(d.usc_total || 0) + ' classes · ' + fmt(venues) + ' studios and places</p>' +
       '<div class="up-funnel-track"><i></i></div>' +
-      '<p class="up-funnel-out"><b data-p>0%</b> filtered out</p>' +
-      '<p class="up-funnel-left">' + esc(result) + '</p>' +
+      '<p class="up-funnel-out"><b>' + pct(gone) + '</b> filtered out</p>' +
+      '<p class="up-funnel-left">' + (res.classes ? fmt(res.classes) + " classes" : "") + (res.classes && res.places ? " + " : "") +
+        (res.places ? fmt(res.places) + " places" : "") + (found ? " fit your search" : "Nothing fits. Try fewer filters.") + '</p>' +
       '</div>';
     document.body.appendChild(wrap);
-    var pctEl = wrap.querySelector("[data-p]"), bar = wrap.querySelector(".up-funnel-track i");
-    var start = null, dur = 1300;
+    var numEl = wrap.querySelector("[data-n]"), lab = wrap.querySelector("[data-l]"), bar = wrap.querySelector(".up-funnel-track i");
+    var start = null, dur = 1300, from = supply, to = found;
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     function step(ts) {
       if (!start) start = ts;
       var k = reduce ? 1 : Math.min(1, (ts - start) / dur), e = 1 - Math.pow(1 - k, 3);
-      pctEl.textContent = k < 1 ? Math.round(gone * e * 100) + "%" : pct(gone);
+      numEl.textContent = fmt(from + (to - from) * e);
       bar.style.width = (100 * (1 - e * gone)) + "%";
       if (k < 1) requestAnimationFrame(step);
-      else wrap.classList.add("done");
+      else { lab.textContent = found === 1 ? "option for you" : "options for you"; wrap.classList.add("done"); }
     }
     setTimeout(function () { wrap.classList.add("show"); requestAnimationFrame(step); }, 30);
     var closed = false;
@@ -954,6 +955,9 @@
      Plus1 + USC           -> same, limited to studios that also accept Plus1
      Wellpass/Plus1 + Plus1 -> Plus1 studios and the Wellpass app classes there
      same pass twice       -> nothing to compare; that pass's own app shows it all */
+  // Setup shortcuts: activities with results on every day of the data (checked 2026-11-27 for Wellpass + Urban
+  // Sports Classic), most results first. Other activities are still found via the search field.
+  var SHORTCUTS = ["yoga", "fitness", "pilates", "pilates reformer", "indoor cycling", "swimming", "padel"];
   var PASSES = [["wellpass", "Wellpass"], ["plus1", "Wellpass Plus1"], ["usc", "Urban Sports"]];
   function passName(p) { return (PASSES.filter(function (x) { return x[0] === p; })[0] || ["", p])[1]; }
   function combo(me, friend) {
@@ -1293,11 +1297,12 @@
     var actsEl = $(".up-setup-acts"), hint = $(".up-hint");
     function drawActs(q) {
       q = normAct(q || "");
-      var list = q ? opts.filter(function (a) { return a.indexOf(q) >= 0; }) : opts.slice(0, 16);
+      var list = q ? opts.filter(function (a) { return a.indexOf(q) >= 0; }) : SHORTCUTS.slice();
       draft.acts.forEach(function (a) { if (list.indexOf(a) < 0) list.unshift(a); });
-      actsEl.innerHTML = '<button class="up-chip" data-a="" aria-pressed="' + !draft.acts.length + '">Anything</button>' +
+      actsEl.innerHTML =
         list.map(function (a) { return '<button class="up-chip" data-a="' + esc(a) + '" aria-pressed="' + (draft.acts.indexOf(a) >= 0) + '">' + esc(actLabelOf(a)) + '</button>'; }).join("") +
-        (q && !list.length ? '<p class="up-sub">No place on either pass offers that right now.</p>' : "");
+        (q && !list.length ? '<p class="up-sub">No place on either pass offers that right now.</p>' : "") +
+        (q ? "" : '<button class="up-chip up-chip-alt" data-a="" aria-pressed="' + !draft.acts.length + '">Anything</button>');
       actsEl.querySelectorAll("[data-a]").forEach(function (b) {
         b.addEventListener("click", function () {
           var a = b.dataset.a, i = draft.acts.indexOf(a);
@@ -1312,8 +1317,8 @@
     }
     function drawPlan() {
       var el = $(".up-setup-plan");
-      el.innerHTML = [["", "Not sure"]].concat(PLANS.map(function (p) { return [p, p]; })).map(function (x) {
-        return '<button class="up-chip" data-p="' + x[0] + '" aria-pressed="' + (draft.plan === x[0]) + '">' + x[1] + '</button>';
+      el.innerHTML = PLANS.map(function (p) { return [p, p]; }).concat([["", "Not sure"]]).map(function (x) {
+        return '<button class="up-chip' + (x[0] ? "" : " up-chip-alt") + '" data-p="' + x[0] + '" aria-pressed="' + (draft.plan === x[0]) + '">' + x[1] + '</button>';
       }).join("");
       el.querySelectorAll("[data-p]").forEach(function (b) { b.addEventListener("click", function () { draft.plan = b.dataset.p; drawPlan(); }); });
       // the plan question belongs to whoever has Urban Sports
@@ -1361,7 +1366,7 @@
       var c = combo(draft.me, draft.friend);
       if (!c.ok) return;
       S.me = draft.me; S.friend = draft.friend; store.set("me", S.me); store.set("friend", S.friend);
-      S.plan = c.usc ? draft.plan : ""; store.set("plan", S.plan);
+      S.plan = draft.plan; store.set("planV2", S.plan);   // only applied when someone has Urban Sports
       applyCombo();
       S.timeMode = draft.timeMode; S.timeVal = draft.timeVal; store.set("timeMode", S.timeMode); store.set("timeVal", S.timeVal);
       store.set("date", draft.date);
