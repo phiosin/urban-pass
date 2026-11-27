@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false  # queue: a cancelled run loses its uploaded site files
 
 jobs:
   deploy:
